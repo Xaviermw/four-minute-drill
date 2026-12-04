@@ -19,14 +19,21 @@ export default async function middleware(req: Request): Promise<Response | undef
     const score = parts.length >= 3 ? String(parseInt(parts[2], 36)) : "";
     const og = new URL("/api/og", url.origin);
     if (score && score !== "NaN") og.searchParams.set("s", score);
-    for (const [from, to] of [["r", "r"], ["by", "by"], ["sp", "sp"]] as const) {
-      const v = url.searchParams.get(from);
-      if (v) og.searchParams.set(to, v);
+    // Crumbs the share URL carries for the image: grid code, name, spend, and
+    // the identity lines (day, standing, coach, verdict).
+    for (const key of ["r", "by", "sp", "d", "p", "c", "v"] as const) {
+      const v = url.searchParams.get(key);
+      if (v) og.searchParams.set(key, v);
     }
 
     const html = await fetch(new URL("/index.html", url.origin)).then((r) => r.text());
     const by = url.searchParams.get("by");
-    const title = by ? `Beat ${by}'s drive — Four Minute Drill` : "Beat this drive — Four Minute Drill";
+    const verdict = (url.searchParams.get("v") ?? "").slice(0, 60);
+    const title = verdict
+      ? `${by ? `${by}: ` : ""}${verdict} — Four Minute Drill`
+      : by
+        ? `Beat ${by}'s drive — Four Minute Drill`
+        : "Beat this drive — Four Minute Drill";
     const out = html
       .replaceAll("https://www.fourminutedrill.com/og.png", og.toString())
       .replaceAll(`content="Four Minute Drill"`, `content="${title.replaceAll('"', "")}"`);

@@ -58,6 +58,31 @@
   color: #f1556a;
 }
 
+.rc-day {
+  color: #8c99ad;
+  letter-spacing: 0.04em;
+}
+
+/* Identity lines under the score: standing, coach, verdict. Up to three, so
+   the score shrinks a touch to keep the roster on the card. */
+.rc-lines {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  margin-top: 6px;
+}
+.rc-line {
+  font-family: "Barlow Condensed", "Inter", sans-serif;
+  font-weight: 600;
+  font-size: 20px;
+  letter-spacing: 0.03em;
+  color: #c7d0dd;
+}
+.rc-line:first-child {
+  color: #ffc233;
+}
+
 .rc-score {
   display: flex;
   align-items: baseline;

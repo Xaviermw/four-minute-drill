@@ -151,7 +151,7 @@ export function DriveFieldVisualizer({
           {scoreDiff !== undefined && (
             <div className="sb-cell sb-score">
               <span className="sb-label">Score</span>
-              <span className="sb-value sb-deficit">Down {-scoreDiff}</span>
+              <span className="sb-value sb-deficit">{scoreDiff === 0 ? "Tied" : `Down ${-scoreDiff}`}</span>
             </div>
           )}
           <div className="sb-cell sb-clock">

@@ -15,6 +15,8 @@ import { useGhost } from "../../share/GhostProvider";
 import { LINEUP_SLOT_ORDER } from "../../share/lineupCode";
 import { formatChallengeDate } from "../../daily/dailyChallenge";
 import { getDailyRecord, isSameDrive } from "../../daily/dailyState";
+import { momentTitle, verdictLine } from "../../daily/endings";
+import { useDailyEnding } from "../../daily/useDailyEnding";
 import { dailyStreakDisplay, recordDailyWin, type DailyStreakState } from "../../daily/dailyStreak";
 import { DailyStreakBadge, FreeStreakBanner } from "./StreakBanners";
 import { OutcomeStamp } from "./OutcomeStamp";
@@ -52,6 +54,8 @@ export function ResultScreen() {
   const { mode, challengeId, dailyRecord, saveDaily, markSubmitted, setMode } = useMode();
   const { ghost } = useGhost();
   const isDaily = mode === "daily";
+  // The real moment behind today's drill (null = classic situation).
+  const ending = useDailyEnding(isDaily ? challengeId : null);
   // First finish wins: if another tab banked today's drill while this drive was
   // running, this drive is played out but never recorded or posted. Storage is
   // read fresh (the context copy can lag the other tab); `dailyRecord` covers
@@ -109,6 +113,7 @@ export function ResultScreen() {
         driveLog: state.driveLog,
         rosterIds: LINEUP_SLOT_ORDER.map((slot) => state.roster[slot].gsisId),
         submitted: false,
+        scenario: state.scenario,
       });
       if (state.driveLog.won) recordDailyWin(challengeId);
       setDaily(dailyStreakDisplay(challengeId, state.driveLog.won));
@@ -123,6 +128,7 @@ export function ResultScreen() {
   if (state.phase !== "result") return null;
   const { driveLog, roster } = state;
   const lastPlay = driveLog.plays[driveLog.plays.length - 1];
+  const verdict = isDaily && ending ? verdictLine(ending, driveLog.won) : null;
 
   async function handleReplaySameLineup() {
     if (!manifest) return;
@@ -141,7 +147,11 @@ export function ResultScreen() {
     <div className="screen result-screen">
       <div ref={heroRef} className={`result-hero ${driveLog.won ? "win" : "loss"}`}>
         <span className="eyebrow">
-          {isDaily ? `Today's Drill · ${formatChallengeDate(challengeId)}` : driveLog.won ? "Drive result" : "Drive over"}
+          {isDaily
+            ? `Today's Drill · ${ending ? momentTitle(ending) : formatChallengeDate(challengeId)}`
+            : driveLog.won
+              ? "Drive result"
+              : "Drive over"}
         </span>
 
         <OutcomeStamp
@@ -149,7 +159,7 @@ export function ResultScreen() {
           driveKey={driveLog}
           fallback={END_REASON_TEXT[driveLog.endReason]}
         />
-        <p className="result-sub">{END_REASON_SUB[driveLog.endReason]}</p>
+        <p className="result-sub">{verdict ?? END_REASON_SUB[driveLog.endReason]}</p>
         <div className="result-score">
           <span className={`result-score-num ${driveLog.score > 0 ? "" : "zero"}`}>
             {driveLog.score > 0 ? `+${displayScore}` : "0"}
@@ -252,7 +262,7 @@ export function ResultScreen() {
         />
       )}
 
-      <SharePanel driveLog={driveLog} roster={roster} />
+      <SharePanel driveLog={driveLog} roster={roster} scenario={state.scenario} verdict={verdict} />
 
       {replayError && <p className="error">{replayError}</p>}
       {!isDaily && wasRookie ? (

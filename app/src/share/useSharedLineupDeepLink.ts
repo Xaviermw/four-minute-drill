@@ -39,7 +39,8 @@ export function useSharedLineupDeepLink(): boolean {
     const parsedGhost = ghostRef.current;
     ghostRef.current = null;
 
-    startDrive(roster, manifest)
+    // Race in the sharer's situation (a real ending rides on the link as sc=).
+    startDrive(roster, manifest, undefined, parsedGhost?.scenario ?? undefined)
       .then(async ({ scenario, session }) => {
         // Replay the ghost before revealing the drive (datasets are already
         // cached from startDrive, so this is compute, not network).

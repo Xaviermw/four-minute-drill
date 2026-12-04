@@ -16,6 +16,9 @@ import type { ManifestPlayerEntry, Position } from "../../types/player";
 import type { DraftedRoster, RosterSlotKey } from "../../types/roster";
 import { DailyDone } from "../../daily/DailyDone";
 import { countDailyStart } from "../../daily/dailyState";
+import { endingFor, momentLine, momentTitle, scenarioFromEnding } from "../../daily/endings";
+import { useDailyEnding } from "../../daily/useDailyEnding";
+import { loadEndings } from "../../data/loadEndings";
 import { RosterSlotPicker } from "./RosterSlotPicker";
 import { BudgetTracker, TeamPanel } from "./TeamPanel";
 import "./draft.css";
@@ -45,6 +48,8 @@ export function DraftScreen() {
     }
   });
   const isDaily = mode === "daily";
+  // The real moment behind today's drill, for the header (null = classic situation).
+  const ending = useDailyEnding(isDaily ? challengeId : null);
   // Snapshotted per mount: a rookie is drafting their no-stakes practice drive.
   const [rookie] = useState(isRookie);
   // First-visit gate: rookies choose practice vs. daily instead of being
@@ -134,7 +139,16 @@ export function DraftScreen() {
     setLoadError(null);
     try {
       const seed = isDaily ? dailyDriveSeed(challengeId) : undefined;
-      const { scenario, session } = await startDrive(finalRoster, loadedManifest, seed);
+      // The daily plays the real ending assigned to today (same for everyone);
+      // read it here rather than from the display hook so a slow load can't
+      // start the drive in the wrong situation.
+      const todays = isDaily ? endingFor(await loadEndings(), challengeId) : null;
+      const { scenario, session } = await startDrive(
+        finalRoster,
+        loadedManifest,
+        seed,
+        todays ? scenarioFromEnding(todays) : undefined
+      );
       dispatch({ type: "DRIVE_STARTED", roster: finalRoster, scenario, session });
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : String(err));
@@ -166,7 +180,9 @@ export function DraftScreen() {
           {capLabel
             ? `${capLabel} · $${cap}`
             : isDaily
-              ? "Today's Drill · one shot"
+              ? ending
+                ? `${momentTitle(ending)} · one shot`
+                : "Today's Drill · one shot"
               : rookie
                 ? "Rookie Drive · no stakes"
                 : "Build your team"}
@@ -174,7 +190,13 @@ export function DraftScreen() {
         <h1>
           Who can you <span className="headline-accent">win</span> with?
         </h1>
-        <p className="hint">{isDaily ? "Everyone gets the same board today." : "Fresh board every draft."}</p>
+        <p className="hint">
+          {isDaily
+            ? ending
+              ? momentLine(ending, cap)
+              : "Everyone gets the same board today."
+            : "Fresh board every draft."}
+        </p>
       </header>
       {showIntro && (
         <div className="coach-strip">

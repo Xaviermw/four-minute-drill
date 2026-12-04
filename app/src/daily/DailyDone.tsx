@@ -16,6 +16,8 @@ import { PlayerCard } from "../components/draft/PlayerCard";
 import { formatBallOn, formatClock } from "../utils/formatting";
 import { formatChallengeDate, secondsUntilNextChallenge } from "./dailyChallenge";
 import { dailyStreakDisplay } from "./dailyStreak";
+import { momentTitle, scenarioFromEnding, verdictLine } from "./endings";
+import { useDailyEnding } from "./useDailyEnding";
 import type { DailyRecord } from "./dailyState";
 import "../components/result/result.css";
 import "./daily.css";
@@ -35,6 +37,10 @@ export function DailyDone({ record }: { record: DailyRecord }) {
   const { open: openLeaderboard } = useLeaderboardUI();
   const [remaining, setRemaining] = useState(() => secondsUntilNextChallenge());
   const [field, setField] = useState<{ total: number; scored: number } | null>(null);
+  // The real moment behind today's drill; the record carries its scenario from
+  // 2026-12-04 on, older records derive it from the date's assignment.
+  const ending = useDailyEnding(challengeId);
+  const scenario = record.scenario ?? (ending ? scenarioFromEnding(ending) : undefined);
 
   useEffect(() => {
     const t = setInterval(() => setRemaining(secondsUntilNextChallenge()), 1000);
@@ -57,13 +63,14 @@ export function DailyDone({ record }: { record: DailyRecord }) {
   const streak = dailyStreakDisplay(challengeId, driveLog.won);
   const lastPlay = driveLog.plays[driveLog.plays.length - 1];
   const finalFieldPosition = lastPlay ? Math.max(0, lastPlay.fieldPosition - lastPlay.outcome.yards) : 50;
+  const verdict = ending ? verdictLine(ending, driveLog.won) : null;
 
   return (
     <div className="screen result-screen">
       <div className={`result-hero ${driveLog.won ? "win" : "loss"}`}>
-        <span className="eyebrow">Today's Drill · {formatChallengeDate(challengeId)}</span>
+        <span className="eyebrow">Today's Drill · {ending ? momentTitle(ending) : formatChallengeDate(challengeId)}</span>
         <h1 className="result-headline">{driveLog.won ? "That's a wrap for today" : "Better luck tomorrow"}</h1>
-        <p className="result-sub">You get one shot at the daily.</p>
+        <p className="result-sub">{verdict ?? "You get one shot at the daily."}</p>
         <div className="result-score">
           <span className={`result-score-num ${driveLog.score > 0 ? "" : "zero"}`}>
             {driveLog.score > 0 ? `+${driveLog.score}` : "0"}
@@ -115,7 +122,7 @@ export function DailyDone({ record }: { record: DailyRecord }) {
               onSubmitted={markSubmitted}
             />
           )}
-          <SharePanel driveLog={driveLog} roster={roster} />
+          <SharePanel driveLog={driveLog} roster={roster} scenario={scenario} verdict={verdict} />
         </>
       ) : (
         <p className="hint">This lineup can no longer be displayed.</p>

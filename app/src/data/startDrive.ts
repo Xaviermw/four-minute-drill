@@ -5,7 +5,9 @@ import type { DriveScenario } from "../types/scenario";
 import { loadKicker } from "./loadKicker";
 import { loadPlayer } from "./loadPlayer";
 
-// Every drive is the same do-or-die situation: 4:00 left, own 20, down by 3.
+// The classic do-or-die situation: 4:00 left, own 20, down by 3. Free play
+// always uses it; the daily uses a real ending from the week's games when one
+// is assigned (daily/endings.ts) and falls back to this.
 export const DEFAULT_SCENARIO: DriveScenario = {
   down: 1,
   distance: 10,
@@ -17,13 +19,14 @@ export const DEFAULT_SCENARIO: DriveScenario = {
 /**
  * Loads the full per-player datasets for a drafted roster (cached by gsisId,
  * so re-running this for the same roster -- e.g. "play again, same lineup"
- * -- doesn't re-fetch) and creates a fresh DriveSession against the default
- * scenario with a new random seed.
+ * -- doesn't re-fetch) and creates a fresh DriveSession against the given
+ * scenario (default: the classic one) with a new random seed.
  */
 export async function startDrive(
   roster: DraftedRoster,
   manifest: Manifest,
-  seed?: number
+  seed?: number,
+  scenario: DriveScenario = DEFAULT_SCENARIO
 ): Promise<{ scenario: DriveScenario; session: DriveSession; seed: number }> {
   const [qb, rb, wr1, wr2, te, k] = await Promise.all([
     loadPlayer(roster.qb.gsisId),
@@ -37,10 +40,10 @@ export async function startDrive(
   const resolvedSeed = seed ?? Math.floor(Math.random() * 2 ** 31);
   const session = createDriveSession(
     rosterData,
-    DEFAULT_SCENARIO,
+    scenario,
     manifest.leagueAverageRates,
     manifest.leagueAverageKickerRates,
     resolvedSeed
   );
-  return { scenario: DEFAULT_SCENARIO, session, seed: resolvedSeed };
+  return { scenario, session, seed: resolvedSeed };
 }

@@ -1,8 +1,9 @@
 import type { DraftedRoster } from "../types/roster";
+import type { DriveScenario } from "../types/scenario";
 import { finalFieldPosition, type DriveLog } from "../types/simResult";
 import { CAP } from "../draft/pricing";
 import { formatBallOn, formatClock } from "../utils/formatting";
-import { encodeGhostParam } from "./ghost";
+import { encodeGhostParam, encodeScenarioParam } from "./ghost";
 import { encodeLineup } from "./lineupCode";
 
 /** Short outcome label for the share blurb (distinct from the on-screen copy). */
@@ -20,6 +21,27 @@ export function outcomeLabel(endReason: string): string {
 }
 
 /**
+ * The lines that make a card about the PERSON, not just the drive (the
+ * Two-Minute Drill lesson, docs/outreach-plan.md): a daily number so it reads
+ * as a ritual, where the score stands, whose play-calling it resembled, and
+ * how it went against the real team. Every field is optional -- free play
+ * and offline cards simply omit them. `scenario` rides on the link so the
+ * receiver races the ghost in the same spot.
+ */
+export interface ShareExtras {
+  /** Season daily number, "#41". */
+  dayNumber?: number | null;
+  /** "Better than 74% of today's field" (or this season's drives). */
+  percentile?: { pct: number; scope: "today" | "season" } | null;
+  /** "Called it like Dan Campbell". */
+  coach?: string | null;
+  /** "Saved the Bears — they couldn't". */
+  verdict?: string | null;
+  /** The situation the drive was played in (default when omitted). */
+  scenario?: DriveScenario | null;
+}
+
+/**
  * Builds the `?team=` share URL for a roster against the current page origin.
  * When a drive log (and optionally the sharer's name) is provided, the link
  * also carries the ghost -- the exact (seed, choices) of that drive -- so the
@@ -31,7 +53,8 @@ export function buildShareUrl(
   origin: string = typeof window !== "undefined" ? window.location.origin + window.location.pathname : "",
   driveLog?: DriveLog,
   sharerName?: string,
-  spend?: number
+  spend?: number,
+  extras: ShareExtras = {}
 ): string | null {
   const token = encodeLineup(roster);
   if (token === null) return null;
@@ -40,6 +63,8 @@ export function buildShareUrl(
   const ghost = driveLog ? encodeGhostParam(driveLog) : null;
   if (driveLog && ghost) {
     url += `&g=${ghost}`;
+    const sc = extras.scenario ? encodeScenarioParam(extras.scenario) : null;
+    if (sc) url += `&sc=${sc}`;
     const name = sharerName?.trim().slice(0, 20);
     if (name) url += `&by=${encodeURIComponent(name)}`;
     // Extra crumbs for the OG-image edge function (rendered without a replay);
@@ -47,6 +72,10 @@ export function buildShareUrl(
     const code = buildDriveCode(driveLog);
     if (code) url += `&r=${code}`;
     if (spend !== undefined) url += `&sp=${spend}`;
+    if (extras.dayNumber) url += `&d=${extras.dayNumber}`;
+    if (extras.percentile && extras.percentile.pct >= MIN_BRAG_PCT) url += `&p=${extras.percentile.pct}`;
+    if (extras.coach) url += `&c=${encodeURIComponent(extras.coach)}`;
+    if (extras.verdict) url += `&v=${encodeURIComponent(extras.verdict)}`;
   }
   return url;
 }
@@ -129,21 +158,6 @@ function shortName(displayName: string): string {
   return `${parts[0][0]}.${last}`;
 }
 
-/**
- * The lines that make a card about the PERSON, not just the drive (the
- * Two-Minute Drill lesson, docs/outreach-plan.md): a daily number so it reads
- * as a ritual, where the score stands, and whose play-calling it resembled.
- * Every field is optional -- free play and offline cards simply omit them.
- */
-export interface ShareExtras {
-  /** Season daily number, "#41". */
-  dayNumber?: number | null;
-  /** "Better than 74% of today's field" (or this season's drives). */
-  percentile?: { pct: number; scope: "today" | "season" } | null;
-  /** "Called it like Dan Campbell". */
-  coach?: string | null;
-}
-
 /** Below this, the standing line stays off the card: "Better than 2%" is a
  * self-own nobody posts, and the score line already tells the truth. */
 export const MIN_BRAG_PCT = 10;
@@ -173,7 +187,7 @@ export function buildShareText(
   sharerName?: string,
   extras: ShareExtras = {}
 ): string {
-  if (url === undefined) url = buildShareUrl(roster, undefined, driveLog, sharerName, spend);
+  if (url === undefined) url = buildShareUrl(roster, undefined, driveLog, sharerName, spend, extras);
   const scoreLine = driveLog.score > 0 ? `${driveLog.score} pts` : "no score";
   const grid = buildDriveGrid(driveLog);
   const title = extras.dayNumber ? `Four Minute Drill #${extras.dayNumber}` : "Four Minute Drill";
@@ -190,6 +204,7 @@ export function buildShareText(
     lines.push(`Better than ${pct}% of ${scope === "today" ? "today's field" : "this season's drives"}`);
   }
   if (extras.coach) lines.push(`Called it like ${extras.coach}`);
+  if (extras.verdict) lines.push(extras.verdict);
   if (grid) lines.push(grid);
   lines.push(
     `QB ${shortName(roster.qb.displayName)}  RB ${shortName(roster.rb.displayName)}  WR ${shortName(

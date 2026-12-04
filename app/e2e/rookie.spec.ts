@@ -40,7 +40,10 @@ test("first visit: choose practice -> loud framing -> graduate -> daily unlocks"
 
   // ...and clicking it lands on the real daily draft, hints retired, banner gone.
   await cta.click();
-  await expect(page.locator(".draft-header .eyebrow")).toContainText("Today's Drill");
+  // The daily's eyebrow names the real moment when one is assigned ("Ravens at
+  // Texans · Week 12 · one shot") and reads "Today's Drill · one shot" otherwise;
+  // "one shot" is the daily marker in both -- free play never says it.
+  await expect(page.locator(".draft-header .eyebrow")).toContainText("one shot");
   await expect(page.locator(".budget-note")).toHaveCount(0);
   await expect(page.locator(".shared-banner")).toHaveCount(0);
 });

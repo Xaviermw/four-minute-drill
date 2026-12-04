@@ -154,6 +154,35 @@ describe("share text + url", () => {
     expect(text).not.toContain("Called it like");
   });
 
+  it("carries the situation and the identity crumbs on the link", () => {
+    const roster = makeRoster();
+    const log = { ...wonLog(152, "WIN_FIELD_GOAL"), choices: [{ call: { kind: "runInside" as const } }] } as DriveLog;
+    const url = buildShareUrl(roster, "https://x.test/", log, "Xavier", 19, {
+      scenario: { down: 1, distance: 10, fieldPosition: 75, clockSeconds: 160, scoreDiff: -3 },
+      dayNumber: 86,
+      percentile: { pct: 74, scope: "today" },
+      coach: "Dan Campbell",
+      verdict: "Saved the Bears — they couldn't",
+    })!;
+    expect(url).toContain("&g=1.");
+    expect(url).toContain("&sc=75.160.3");
+    expect(url).toContain("&d=86");
+    expect(url).toContain("&p=74");
+    expect(url).toContain("&c=Dan%20Campbell");
+    expect(url).toContain("&v=Saved%20the%20Bears");
+    // The classic situation adds no crumb, and a self-own percentile stays off the link too.
+    const plain = buildShareUrl(roster, "https://x.test/", log, undefined, 19, { percentile: { pct: 2, scope: "season" } })!;
+    expect(plain).not.toContain("&sc=");
+    expect(plain).not.toContain("&p=");
+  });
+
+  it("adds the verdict as its own line", () => {
+    const text = buildShareText(wonLog(152, "WIN_FIELD_GOAL"), makeRoster(), 19, null, 25, undefined, {
+      verdict: "Saved the Bears — they couldn't",
+    });
+    expect(text.split("\n")).toContain("Saved the Bears — they couldn't");
+  });
+
   it("keeps a self-own off the card", () => {
     const text = buildShareText(wonLog(0, "LOSS_TURNOVER_ON_DOWNS"), makeRoster(), 0, null, 25, undefined, {
       percentile: { pct: 2, scope: "season" },

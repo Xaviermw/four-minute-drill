@@ -40,6 +40,12 @@ current card ("33 pts, built for $0 of $25" says nothing about the reader).
    per-date scenario file; the engine already takes a scenario. The real
    coach's result is the bar to beat. (Full "actual 22 on the field, graded
    on win probability" is weeks and is becoming them — not this step.)
+   - **Built Dec 4.** The qualifying window had to widen from "2:00–4:00,
+     down 1–3, 1st & 10, own 5–45" (about one drive a week in 2026) to
+     "1:40–4:30, tied or down 1–3, 1st down, own 5 to opponent 45".
+     Assignments look back 7 days, fall back to the season, avoid repeats
+     within two weeks, and are never rewritten. The verdict line, image card
+     and OG unfurl carry it; Coach Bot leads with it.
 3. **Dynamic OG for daily share links** (we already have `/api/og` for ghost
    links) so a posted card unfurls as the poster's own result. They ship a
    static og.png; this is an edge we can own.

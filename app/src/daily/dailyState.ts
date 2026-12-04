@@ -1,3 +1,4 @@
+import type { DriveScenario } from "../types/scenario";
 import type { DriveLog } from "../types/simResult";
 
 /** What we remember about a player's completed daily drill (device-local). Used
@@ -8,6 +9,9 @@ export interface DailyRecord {
   driveLog: DriveLog;
   rosterIds: string[]; // six gsisIds in slot order (qb..k), to rebuild for sharing
   submitted: boolean;
+  /** The situation the drive was played in (real ending or classic). Absent
+   * on records from before 2026-12-04; DailyDone derives it from the date. */
+  scenario?: DriveScenario;
 }
 
 /** Exported so a tab can recognize ANOTHER tab banking today's drill (storage event). */

@@ -37,6 +37,7 @@ import { fileURLToPath } from "node:url";
 import { createDriveSession, kickDistanceFor, makeRng, MAX_REALISTIC_FIELD_GOAL_DISTANCE } from "../src/engine";
 import { dailyDraftRng, dailyDriveSeed, formatChallengeDate, seedFromString, todaysChallengeId } from "../src/daily/dailyChallenge";
 import { lastCompletedWeekStart, SEASON_END, SEASON_LABEL, weekEndFor, weekNumberFor } from "../src/daily/season";
+import { endingFor, momentShort, scenarioFromEnding, type EndingsFile } from "../src/daily/endings";
 import { drawSlotOptions } from "../src/draft/draftPool";
 import { getPricing } from "../src/draft/pricing";
 import { capForChallenge } from "../src/draft/capConfig";
@@ -54,6 +55,14 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA = join(__dirname, "..", "public", "data");
 const manifest = JSON.parse(readFileSync(join(DATA, "manifest.json"), "utf8")) as Manifest;
 const loadData = (id: string) => JSON.parse(readFileSync(join(DATA, "players", `${id}.json`), "utf8"));
+// The real-endings table the app ships (daily/endings.ts); absent = classic scenario.
+const endings: EndingsFile | null = (() => {
+  try {
+    return JSON.parse(readFileSync(join(DATA, "endings.json"), "utf8")) as EndingsFile;
+  } catch {
+    return null;
+  }
+})();
 
 const now = process.env.BOT_NOW ? new Date(process.env.BOT_NOW) : new Date();
 const challengeId = todaysChallengeId(now);
@@ -105,7 +114,10 @@ function playCoachDrive(id: string = challengeId): { log: DriveLog; spend: numbe
     te: loadData(roster.te.gsisId) as PlayerDataset,
     k: loadData(roster.k.gsisId) as KickerDataset,
   };
-  const session = createDriveSession(rosterData, DEFAULT_SCENARIO, manifest.leagueAverageRates, manifest.leagueAverageKickerRates, dailyDriveSeed(id));
+  // The same situation the humans get that day: the real ending, or the classic.
+  const ending = endingFor(endings, id);
+  const scenario = ending ? scenarioFromEnding(ending) : DEFAULT_SCENARIO;
+  const session = createDriveSession(rosterData, scenario, manifest.leagueAverageRates, manifest.leagueAverageKickerRates, dailyDriveSeed(id));
   for (let i = 0; i < 40; i++) {
     const options = session.getOptions();
     if (options.length === 0) break;
@@ -136,7 +148,13 @@ function composeChallenge(): { post: string; url: string } {
     : log.score > 0
       ? `🤖 ${BOT_NAME} stalled out: ${log.score} pts. Punish him ▶`
       : `🤖 ${BOT_NAME} laid an egg: 0 pts. Do literally anything better ▶`;
-  let post = [`🏈 Today's drill is live (${dateLabel}) — same board for everyone, one shot.`, grid, `${scoreLine} ${url}`].join("\n");
+  // Lead with the real moment when there is one -- that is the hook, not the robot.
+  const ending = endingFor(endings, challengeId);
+  const opener = ending
+    ? `🏈 ${momentShort(ending)} Could your $25 roster have saved them? (${dateLabel})`
+    : `🏈 Today's drill is live (${dateLabel}) — same board for everyone, one shot.`;
+  let post = [opener, grid, `${scoreLine} ${url}`].join("\n");
+  if (post.length > 292) post = [opener, `${scoreLine} ${url}`].join("\n");
   if (post.length > 292) post = [`🏈 Today's drill is live (${dateLabel}).`, `${scoreLine} ${url}`].join("\n");
   return { post, url };
 }

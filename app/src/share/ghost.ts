@@ -5,6 +5,7 @@ import { loadPlayer } from "../data/loadPlayer";
 import { isNameAllowed } from "../leaderboard/nameFilter";
 import type { Manifest } from "../types/player";
 import type { DraftedRoster, DraftedRosterData } from "../types/roster";
+import type { DriveScenario } from "../types/scenario";
 import type { DriveChoice, DriveEndReason, DriveLog } from "../types/simResult";
 
 /**
@@ -18,6 +19,11 @@ import type { DriveChoice, DriveEndReason, DriveLog } from "../types/simResult";
  * an integrity check: if replaying against current data doesn't reproduce it
  * (e.g. the datasets changed since the share), the ghost is dropped and the
  * link degrades to the plain "beat their score" flow. Never show a wrong ghost.
+ *
+ * A drive played in a non-default situation (a real ending, daily/endings.ts)
+ * also carries `sc=<fieldPosition>.<clockSeconds>.<deficit>`, so the receiver
+ * replays AND races it in the same spot. Older clients ignore `sc`, fail the
+ * score check, and fall back to the plain flow -- never a wrong ghost.
  */
 
 // Canonical call enumeration. Order is part of the wire format -- APPEND-ONLY,
@@ -70,15 +76,51 @@ export function encodeGhostParam(driveLog: DriveLog): string | null {
   return [VERSION, driveLog.seed.toString(36), driveLog.score.toString(36), choicesPart].join(".");
 }
 
+export function isDefaultScenario(s: DriveScenario): boolean {
+  return (
+    s.down === DEFAULT_SCENARIO.down &&
+    s.distance === DEFAULT_SCENARIO.distance &&
+    s.fieldPosition === DEFAULT_SCENARIO.fieldPosition &&
+    s.clockSeconds === DEFAULT_SCENARIO.clockSeconds &&
+    s.scoreDiff === DEFAULT_SCENARIO.scoreDiff
+  );
+}
+
+/** `sc=` value for a non-default scenario, else null. 1st down is implied; the
+ * distance is appended only when it isn't 10 (real drives can open 1st & 15). */
+export function encodeScenarioParam(s: DriveScenario): string | null {
+  if (isDefaultScenario(s)) return null;
+  const base = `${s.fieldPosition}.${s.clockSeconds}.${-s.scoreDiff}`;
+  return s.distance === 10 ? base : `${base}.${s.distance}`;
+}
+
+/** Parses an `sc=` value; null when absent or outside sane bounds. A deficit
+ * of 0 is a tie (a kick still wins). Optional fourth field: 1st-down distance. */
+export function parseScenarioParam(raw: string | null): DriveScenario | null {
+  if (!raw) return null;
+  const m = /^(\d{1,2})\.(\d{1,3})\.(\d{1,2})(?:\.(\d{1,2}))?$/.exec(raw);
+  if (!m) return null;
+  const fieldPosition = Number(m[1]);
+  const clockSeconds = Number(m[2]);
+  const deficit = Number(m[3]);
+  const distance = m[4] === undefined ? 10 : Number(m[4]);
+  if (fieldPosition < 1 || fieldPosition > 99 || clockSeconds < 1 || clockSeconds > 900 || deficit > 30) return null;
+  if (distance < 1 || distance > 40) return null;
+  return { down: 1, distance, fieldPosition, clockSeconds, scoreDiff: 0 - deficit }; // 0 - 0 is +0, -0 is not
+}
+
 export interface ParsedGhost {
   seed: number;
   claimedScore: number;
   choices: DriveChoice[];
   name: string | null;
+  /** The situation the drive was played in; null = the default. */
+  scenario: DriveScenario | null;
 }
 
-/** Parses `g=` (and the optional `by=` name) from a search string. Returns
- * null on any malformed input -- the link then behaves like a plain team link. */
+/** Parses `g=` (and the optional `by=` name and `sc=` situation) from a search
+ * string. Returns null on any malformed input -- the link then behaves like a
+ * plain team link. */
 export function parseGhostParam(search: string = typeof window !== "undefined" ? window.location.search : ""): ParsedGhost | null {
   const params = new URLSearchParams(search);
   const raw = params.get("g");
@@ -107,7 +149,7 @@ export function parseGhostParam(search: string = typeof window !== "undefined" ?
 
   const rawName = (params.get("by") ?? "").trim().slice(0, 20);
   const name = rawName && isNameAllowed(rawName) ? rawName : null;
-  return { seed, claimedScore, choices, name };
+  return { seed, claimedScore, choices, name, scenario: parseScenarioParam(params.get("sc")) };
 }
 
 /**
@@ -120,11 +162,12 @@ export function replayDriveCore(
   roster: DraftedRosterData,
   manifest: Pick<Manifest, "leagueAverageRates" | "leagueAverageKickerRates">,
   seed: number,
-  choices: DriveChoice[]
+  choices: DriveChoice[],
+  scenario: DriveScenario = DEFAULT_SCENARIO
 ): { log: DriveLog; timeline: GhostStep[] } | null {
   try {
-    const session = createDriveSession(roster, DEFAULT_SCENARIO, manifest.leagueAverageRates, manifest.leagueAverageKickerRates, seed);
-    const timeline: GhostStep[] = [{ clockSeconds: DEFAULT_SCENARIO.clockSeconds, fieldPosition: DEFAULT_SCENARIO.fieldPosition }];
+    const session = createDriveSession(roster, scenario, manifest.leagueAverageRates, manifest.leagueAverageKickerRates, seed);
+    const timeline: GhostStep[] = [{ clockSeconds: scenario.clockSeconds, fieldPosition: scenario.fieldPosition }];
     let ended = false;
     for (const c of choices) {
       if (ended) return null; // choices continue past the drive's end -> corrupt
@@ -146,8 +189,8 @@ export function replayDriveCore(
 }
 
 /** Loads the lineup's datasets (cached; the deep link already fetched them)
- * and replays the ghost. Null if the replay fails or doesn't reproduce the
- * claimed score (data drift since the share). */
+ * and replays the ghost in its own situation. Null if the replay fails or
+ * doesn't reproduce the claimed score (data drift since the share). */
 export async function replayGhost(
   roster: DraftedRoster,
   manifest: Manifest,
@@ -163,7 +206,7 @@ export async function replayGhost(
       loadKicker(roster.k.gsisId),
     ]);
     const data: DraftedRosterData = { qb, rb, wr1, wr2, te, k };
-    const replayed = replayDriveCore(data, manifest, parsed.seed, parsed.choices);
+    const replayed = replayDriveCore(data, manifest, parsed.seed, parsed.choices, parsed.scenario ?? DEFAULT_SCENARIO);
     if (!replayed || replayed.log.score !== parsed.claimedScore) return null;
     const { log, timeline } = replayed;
     return {
@@ -180,7 +223,7 @@ export async function replayGhost(
 }
 
 /** The ghost's state at a given game clock: their latest step at-or-before
- * that moment (both drives start from the same 4:00). */
+ * that moment (both drives start from the same clock). */
 export function ghostStepAtClock(ghost: GhostDrive, clockSeconds: number): GhostStep {
   let current = ghost.timeline[0];
   for (const step of ghost.timeline) {

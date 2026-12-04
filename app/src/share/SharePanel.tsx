@@ -6,19 +6,32 @@ import { capForChallenge } from "../draft/capConfig";
 import { seasonDayNumber } from "../daily/season";
 import { useMode } from "../state/ModeProvider";
 import type { DraftedRoster } from "../types/roster";
+import type { DriveScenario } from "../types/scenario";
 import type { DriveLog } from "../types/simResult";
 import { fetchDailyScorePercentile, getStoredName, type ScorePercentile } from "../leaderboard/leaderboardApi";
 import { isLeaderboardEnabled } from "../leaderboard/supabaseClient";
 import { ResultCard } from "./ResultCard";
 import { coachLike } from "./coachLike";
-import { buildShareText } from "./shareText";
+import { buildShareText, type ShareExtras } from "./shareText";
 import { LINEUP_SLOT_ORDER } from "./lineupCode";
 import { canShareImage, copyText, downloadBlob, nodeToPngBlob } from "./shareImage";
 import "./sharePanel.css";
 
 type Status = { kind: "idle" } | { kind: "busy" } | { kind: "ok"; msg: string } | { kind: "err"; msg: string };
 
-export function SharePanel({ driveLog, roster }: { driveLog: DriveLog; roster: DraftedRoster }) {
+export function SharePanel({
+  driveLog,
+  roster,
+  scenario,
+  verdict,
+}: {
+  driveLog: DriveLog;
+  roster: DraftedRoster;
+  /** The situation the drive was played in; rides on the link so the receiver races it there. */
+  scenario?: DriveScenario;
+  /** The daily's real-ending verdict line, when there is one. */
+  verdict?: string | null;
+}) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const nativeShare = canShareImage();
@@ -30,9 +43,9 @@ export function SharePanel({ driveLog, roster }: { driveLog: DriveLog; roster: D
   const { cap } = capForChallenge(mode === "daily" ? challengeId : null);
 
   // The identity lines (docs/outreach-plan.md, Step 0): the daily's number,
-  // where the score stands, and whose play-calling the drive resembled. The
-  // percentile is the one network read; the card renders without it and
-  // re-renders when it lands.
+  // where the score stands, whose play-calling the drive resembled, and how
+  // it went against the real team. The percentile is the one network read;
+  // the card renders without it and re-renders when it lands.
   const isDaily = mode === "daily";
   const dayNumber = isDaily ? seasonDayNumber(challengeId) : null;
   const coach = useMemo(() => coachLike(driveLog)?.name ?? null, [driveLog]);
@@ -47,15 +60,12 @@ export function SharePanel({ driveLog, roster }: { driveLog: DriveLog; roster: D
       cancelled = true;
     };
   }, [isDaily, challengeId, driveLog.score]);
+  const extras: ShareExtras = { dayNumber, percentile, coach, verdict: verdict ?? null, scenario: scenario ?? null };
 
   // Exactly what "Copy result" puts on the clipboard -- shown read-only so the
   // player sees the emoji drive grid before they share it. The link carries the
   // ghost (this drive's seed+choices) so the receiver races it.
-  const shareText = buildShareText(driveLog, roster, spend, undefined, cap, getStoredName() || undefined, {
-    dayNumber,
-    percentile,
-    coach,
-  });
+  const shareText = buildShareText(driveLog, roster, spend, undefined, cap, getStoredName() || undefined, extras);
 
   function flash(s: Status) {
     setStatus(s);
@@ -135,7 +145,15 @@ export function SharePanel({ driveLog, roster }: { driveLog: DriveLog; roster: D
 
       {/* Off-screen card that gets snapshotted to PNG. */}
       <div className="share-card-offscreen" aria-hidden="true">
-        <ResultCard ref={cardRef} driveLog={driveLog} roster={roster} spend={spend} cap={cap} priceFor={pricing?.priceFor} />
+        <ResultCard
+          ref={cardRef}
+          driveLog={driveLog}
+          roster={roster}
+          spend={spend}
+          cap={cap}
+          priceFor={pricing?.priceFor}
+          extras={extras}
+        />
       </div>
     </div>
   );

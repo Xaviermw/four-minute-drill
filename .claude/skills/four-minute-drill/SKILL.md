@@ -244,6 +244,21 @@ data-pipeline/ (Python, offline)  →  app/public/data/*.json (committed)
   home is the streak board, and its post still reports a board-less all-time
   rank. Bot `weekly` mode: Thursday `45 13 * * 4` cron; `BOT_NOW` fakes the
   clock for dry runs of a future Thursday.
+- **Real-ending daily** (2026-12-04, docs/outreach-plan.md Step 0 #2): the
+  daily's scenario is a real 4th-quarter drive start from this season
+  (`public/data/endings.json`, written by
+  `data-pipeline/src/build_real_endings.py`; refreshed daily by
+  `.github/workflows/real-endings.yml`). The client NEVER picks -- it reads
+  `assignments[date]`, and the script never rewrites an assigned date, so
+  the daily is identical for everyone regardless of refresh timing. Only
+  tied-or-down-1-3 situations qualify because the engine ignores
+  `scoreDiff` and counts any made FG as a win -- widen that only with an
+  engine change. Scenario rides on ghost links as `sc=fp.clock.deficit[.dist]`
+  (`DEFAULT_SCENARIO` adds no crumb; old clients drop the ghost, never show
+  a wrong one). `startDrive`/`replayDriveCore` take a scenario; Coach Bot
+  reads the same file from disk. Copy helpers live in `daily/endings.ts`
+  (momentTitle/momentLine/momentShort/verdictLine) -- verdicts judge the
+  player's drive, never the real team. `DailyRecord.scenario` is additive.
 - **Share card identity lines** (2026-10-20, docs/outreach-plan.md Step 0):
   `buildShareText(..., extras)` adds the season day number (`#41`,
   `seasonDayNumber`), "Better than X% of today's field / this season's

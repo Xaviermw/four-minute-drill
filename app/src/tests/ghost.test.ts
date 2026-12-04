@@ -2,7 +2,17 @@ import { describe, expect, it } from "vitest";
 import { createDriveSession } from "../engine/driveSimulator";
 import { kickDistanceFor, MAX_REALISTIC_FIELD_GOAL_DISTANCE } from "../engine";
 import { DEFAULT_SCENARIO } from "../data/startDrive";
-import { encodeGhostParam, ghostDoneAtClock, ghostStepAtClock, parseGhostParam, replayDriveCore, type GhostDrive } from "../share/ghost";
+import {
+  encodeGhostParam,
+  encodeScenarioParam,
+  ghostDoneAtClock,
+  ghostStepAtClock,
+  parseGhostParam,
+  parseScenarioParam,
+  replayDriveCore,
+  type GhostDrive,
+} from "../share/ghost";
+import type { DriveScenario } from "../types/scenario";
 import type { DraftedRosterData } from "../types/roster";
 import type { DriveLog } from "../types/simResult";
 import { makeKickerFixture, makePlayerFixture } from "./fixtures";
@@ -51,8 +61,8 @@ const RATES = { leagueAverageRates: {}, leagueAverageKickerRates: {} };
 /** Plays a full drive with varied inputs (rotates through all six coverage
  * spots -- passes, gap runs, keeper -- tempo on even downs, FG on 4th when in
  * range) so the encoding exercises the whole palette. */
-function playDrive(roster: DraftedRosterData, seed: number): DriveLog {
-  const session = createDriveSession(roster, DEFAULT_SCENARIO, {}, {}, seed);
+function playDrive(roster: DraftedRosterData, seed: number, scenario: DriveScenario = DEFAULT_SCENARIO): DriveLog {
+  const session = createDriveSession(roster, scenario, {}, {}, seed);
   for (let i = 0; i < 40; i++) {
     const options = session.getOptions();
     if (options.length === 0) break;
@@ -90,6 +100,36 @@ describe("ghost racing", () => {
       checked++;
     }
     expect(checked).toBe(25);
+  });
+
+  it("carries a real-ending situation on the link and replays in it", () => {
+    const roster = makeRoster();
+    const bears: DriveScenario = { down: 1, distance: 10, fieldPosition: 75, clockSeconds: 160, scoreDiff: -3 };
+    expect(encodeScenarioParam(DEFAULT_SCENARIO)).toBeNull(); // the classic needs no crumb
+    expect(encodeScenarioParam(bears)).toBe("75.160.3");
+    expect(parseScenarioParam("75.160.3")).toEqual(bears);
+    expect(parseScenarioParam("75.160.0")?.scoreDiff).toBe(0); // tied: a kick still wins
+    expect(encodeScenarioParam({ ...bears, distance: 15 })).toBe("75.160.3.15"); // 1st & 15 openers happen
+    expect(parseScenarioParam("75.160.3.15")?.distance).toBe(15);
+    expect(parseScenarioParam("0.160.3")).toBeNull();
+    expect(parseScenarioParam("75.160")).toBeNull();
+    expect(parseScenarioParam(null)).toBeNull();
+
+    for (let seed = 1; seed <= 10; seed++) {
+      const log = playDrive(roster, seed, bears);
+      const parsed = parseGhostParam(`?g=${encodeGhostParam(log)}&sc=75.160.3`)!;
+      expect(parsed.scenario).toEqual(bears);
+      const replayed = replayDriveCore(roster, RATES, parsed.seed, parsed.choices, parsed.scenario!);
+      expect(replayed).not.toBeNull();
+      expect(replayed!.log.score).toBe(log.score);
+      expect(replayed!.timeline[0]).toEqual({ clockSeconds: 160, fieldPosition: 75 });
+    }
+    // Without the crumb an old client replays the classic spot, misses the
+    // score, and drops the ghost -- never a wrong ghost. (Asserted loosely:
+    // identical scores across two different start spots are possible but rare.)
+    const log = playDrive(roster, 7, bears);
+    const legacy = parseGhostParam(`?g=${encodeGhostParam(log)}`)!;
+    expect(legacy.scenario).toBeNull();
   });
 
   it("rejects malformed or truncated ghost params", () => {
