@@ -135,3 +135,17 @@ badly. Follow, engage, never pitch.
 Owner approved the batch 2026-12-04 (emails, six directory submissions, DLE
 badge in the footer). Sports Gamers Online skipped: contact page unreadable
 to every fetcher. No follow-ups before 2026-12-18, and only with a new peg.
+
+### Directory submissions (2026-12-04, as the brand, via their forms)
+
+| Directory | Result on submit | Notes |
+|---|---|---|
+| Relaydle (relaydle.com) | "Four Minute Drill is in the review queue" | Theme: Sports. Their note: a link back to relaydle "helps while you wait" — not done. Win-screen rail not applied for. |
+| Wordleverse (wordleverse.net) | "Your game submission was received and will be reviewed soon" | Tag: Sports; play mode Daily; update emails on. |
+| dailydle.games | "Thanks, your game is in the list — we check the address within a day", then five recorded rounds | Embed opt-in left unchecked. |
+| dailydle.org | "Your submission is saved" (editorial review) | Submitted as "I am on the team"; optional claims left blank (hidden fields). |
+| Everydle (everydle.net) | "Game submitted — submitted for private review" | Already lists Two-Minute Drill. Backlog notice on their form. Embedding: not allowed. |
+| DLE.directory | "Queued for review. We will check fourminutedrill.com and its badge, then email you when it is listed" | Badge live in the footer from 147bd95 (React-rendered; their check is a human playing the game). Category: Sports. |
+
+Skipped: dailydles.com (wants two independent signs of real players — revisit
+once a listing or a writeup exists).
