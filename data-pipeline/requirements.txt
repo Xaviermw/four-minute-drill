@@ -1,5 +1,9 @@
+# Pinned to what the working venv actually runs (checked 2026-12-04): nfl_data_py
+# 0.3.3 declares pandas<2.0 and numpy<2.0, so the earlier pandas>=2.0 line could
+# never install on a clean machine (the real-endings Action failed on it).
 nfl_data_py==0.3.3
-pandas>=2.0,<3.0
+pandas>=1.5,<2.0
+numpy>=1.24,<2.0
 pyarrow>=14.0
 pyyaml>=6.0
 tzdata>=2024.1
