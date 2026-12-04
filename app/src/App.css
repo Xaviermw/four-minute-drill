@@ -151,3 +151,19 @@
 .app-footer-sep {
   color: var(--line-2);
 }
+
+/* Directory badge (DLE.directory's listing condition): kept small and muted so
+   it reads as a footer credit, not a banner. */
+.app-footer-badge {
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.7;
+}
+.app-footer-badge:hover {
+  opacity: 1;
+}
+.app-footer-badge img {
+  display: block;
+  height: 24px;
+  width: auto;
+}

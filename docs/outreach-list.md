@@ -121,3 +121,17 @@ badly. Follow, engage, never pitch.
 3. Never pitch team employees (A2).
 4. Rooms get one post each, as the maker, with the room's rules checked that day.
 5. Log every send here (date, channel, response) — this file is the ledger.
+
+## Send log
+
+| Date | To | Channel | What | Response |
+|---|---|---|---|---|
+| 2026-12-04 | Warren Sharp — sharp@sharpfootballanalysis.com | brand Gmail | draft-and-cap pitch, today's Ravens drill; ask: a post with his card | — |
+| 2026-12-04 | Jomboy Media press — press@jomboymedia.com | brand Gmail | follow-up episode pitch for JM Football ("draft the roster first") | — |
+| 2026-12-04 | Joe Bryant — bryant@footballguys.com | brand Gmail | article-resource pitch, fantasy-draft angle | — |
+| 2026-12-04 | Tan Ho — tan@tanho.ca (nflreadr maintainer) | brand Gmail | thank-you + attribution, no ask | — |
+| 2026-12-04 | Ben Baldwin — bbaldwin206@gmail.com (nflfastR maintainer) | brand Gmail | thank-you + attribution, no ask | — |
+
+Owner approved the batch 2026-12-04 (emails, six directory submissions, DLE
+badge in the footer). Sports Gamers Online skipped: contact page unreadable
+to every fetcher. No follow-ups before 2026-12-18, and only with a new peg.

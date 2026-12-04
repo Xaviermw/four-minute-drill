@@ -115,6 +115,12 @@ function AppBody() {
         </a>
         <span className="app-footer-sep">·</span>
         <span>Data via nflverse / nflfastR</span>
+        <span className="app-footer-sep">·</span>
+        {/* DLE.directory lists daily games for free on one condition: its badge on
+            the game page, linking back (owner OK 2026-12-04). Their snippet, scaled. */}
+        <a href="https://dle.directory" target="_blank" rel="noopener noreferrer" className="app-footer-badge">
+          <img src="https://dle.directory/badge-light.svg" alt="Featured on DLE.Directory" width="101" height="24" loading="lazy" />
+        </a>
       </footer>
     </div>
   );
