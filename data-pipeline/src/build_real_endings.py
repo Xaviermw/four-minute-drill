@@ -23,7 +23,7 @@ import argparse
 import hashlib
 import json
 import os
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import nfl_data_py as nfl
@@ -136,7 +136,9 @@ def main() -> None:
     assignments = assign(endings, kept, today)
 
     doc = {
-        "generatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        # No timestamp: the file must be byte-identical when nothing changed, or the
+        # daily refresh Action commits (and redeploys) every morning for nothing.
+        "latestGameday": max((e["gameday"] for e in endings), default=None),
         "season": args.season,
         "rule": {"clockSeconds": [MIN_CLOCK, MAX_CLOCK], "scoreDiff": [-3, 0], "fieldPosition": [MIN_FP, MAX_FP], "down": 1},
         "endings": endings,

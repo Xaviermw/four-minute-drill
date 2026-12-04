@@ -41,7 +41,9 @@ export interface RealEnding {
 }
 
 export interface EndingsFile {
-  generatedAt: string;
+  /** Most recent game day in the data (no build timestamp: an unchanged file
+   * must stay byte-identical so the daily refresh only commits real changes). */
+  latestGameday?: string | null;
   season: number;
   endings: RealEnding[];
   /** challenge id (ET date) -> ending id */

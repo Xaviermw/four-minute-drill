@@ -23,7 +23,7 @@ const bears: RealEnding = {
 const bills: RealEnding = { ...bears, id: "2026_13_BUF_MIA_9", posteam: "BUF", defteam: "MIA", home: "BUF", scoreDiff: -1, realResult: "Field goal", realScored: true, teamWon: true };
 
 const file: EndingsFile = {
-  generatedAt: "2026-12-04T09:00:00Z",
+  latestGameday: "2026-11-29",
   season: 2026,
   endings: [bears, bills],
   assignments: { "2026-12-05": bears.id, "2026-12-06": bills.id, "2026-12-07": "gone" },
