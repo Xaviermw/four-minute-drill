@@ -9,6 +9,7 @@
  * needs no framework config.
  */
 import { ImageResponse } from "@vercel/og";
+import { isNameAllowed } from "../src/leaderboard/nameFilter";
 
 export const config = { runtime: "edge" };
 
@@ -31,8 +32,13 @@ const SQUARE: Record<string, string> = {
   c: "#94a3b8", // clock
 };
 
-/** Free text from the URL, bounded and stripped to plain characters. */
-const clean = (v: string | null, max: number) => (v ?? "").replace(/[^\p{L}\p{N} .,'’%#:;!?&\-—–]/gu, "").slice(0, max);
+/** Free text from the URL, bounded and stripped to plain characters -- and
+ * dropped entirely when it trips the leaderboard name filter: anyone can type
+ * a share URL, and this text is rendered onto a card carrying our name. */
+const clean = (v: string | null, max: number) => {
+  const text = (v ?? "").replace(/[^\p{L}\p{N} .,'’%#:;!?&\-—–]/gu, "").slice(0, max);
+  return text && isNameAllowed(text) ? text : "";
+};
 
 export default function handler(req: Request): ImageResponse {
   const p = new URL(req.url).searchParams;

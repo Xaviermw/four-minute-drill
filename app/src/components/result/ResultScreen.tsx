@@ -73,7 +73,7 @@ export function ResultScreen() {
   const heroRef = useRef<HTMLDivElement>(null);
   // Was this the rookie's first-ever drive? Captured at mount, BEFORE the record
   // effect graduates them -- drives the "Play Today's Drill" conversion CTA.
-  const wasRookie = useRef(isRookie()).current;
+  const [wasRookie] = useState(isRookie);
   // Count up the actual score -- a scoreless drive still banks marginal yardage
   // points, so a "loss" can land above zero.
   const displayScore = useCountUp(state.phase === "result" ? state.driveLog.score : 0);

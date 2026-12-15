@@ -261,3 +261,32 @@ week (points, then lower total spend, then earliest); the client hides the
 week in progress. Coach Bot's `weekly` mode (Thursday cron) reads
 `weekly_totals` for the week that just ended. In the app the "This Week" tab
 replaced the all-time free-play tab (owner call 2026-09-16).
+
+## 10. Integrity hardening (migration 018)
+
+Everything below is enforced in the database, because the publishable key lets
+anyone talk to the REST API directly:
+
+- `scores.challenge_date` must be a real ISO date (`is_iso_date`, check
+  constraint) -- `weekly_totals` casts it, and one malformed row used to break
+  that view for everyone.
+- A daily post must be for the current Eastern date
+  (`challenge_date_is_current`, with a 3-hour look-back for drives that cross
+  midnight). No backdating into the season or weekly tables. A device whose
+  clock is a day off can still play but its daily post is refused.
+- `score <= 200`, the cap-era maximum (TD 100 x clutch 2.0).
+- `streaks` has NO client write access: the 004 insert/update policies are
+  dropped and the grants revoked. `record_drive` is `security definer` and is
+  the only writer; it clamps each drive to 200 and applies `name_ok`.
+
+**The insert policy on `scores` as of 018** (sections above show earlier
+versions; recreate it from the migration file, never from this document's older
+snippets).
+
+Still client-reported after 018: a forged post of up to 200 on today's daily.
+Closing that needs a server-side replay of `(roster, seed, choices)`. Coach Bot
+refuses to announce totals above `days_played * 200` and strips `@ # / :` and
+link-forming dots from names it posts.
+
+After applying, run the audit query at the bottom of the migration to find
+streak rows written through the old hole.

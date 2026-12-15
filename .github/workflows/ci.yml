@@ -1,0 +1,40 @@
+# Gate for every push and pull request: lint, typecheck, unit tests, build and
+# the Playwright suite. main deploys straight to production on Vercel, so this
+# is the only automated check between a commit and players. Data-only refresh
+# commits (real-endings.yml) are pushed with GITHUB_TOKEN and so do not
+# trigger it.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # Same Node as daily-bot.yml (npm 11 wrote package-lock.json).
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build # tsc -b && vite build
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- --trace off

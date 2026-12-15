@@ -6,7 +6,16 @@
  * exactly as before -- share links must never break on OG polish.
  */
 
+import { isNameAllowed } from "./src/leaderboard/nameFilter";
+
 export const config = { matcher: "/" };
+
+/** URL text bound for the unfurl title: dropped when it trips the leaderboard
+ * name filter (anyone can type a share URL). Mirrors `clean` in api/og.ts. */
+const allowed = (v: string | null, max: number): string => {
+  const text = (v ?? "").slice(0, max);
+  return text && isNameAllowed(text) ? text : "";
+};
 
 export default async function middleware(req: Request): Promise<Response | undefined> {
   try {
@@ -27,8 +36,8 @@ export default async function middleware(req: Request): Promise<Response | undef
     }
 
     const html = await fetch(new URL("/index.html", url.origin)).then((r) => r.text());
-    const by = url.searchParams.get("by");
-    const verdict = (url.searchParams.get("v") ?? "").slice(0, 60);
+    const by = allowed(url.searchParams.get("by"), 20);
+    const verdict = allowed(url.searchParams.get("v"), 60);
     const title = verdict
       ? `${by ? `${by}: ` : ""}${verdict} — Four Minute Drill`
       : by

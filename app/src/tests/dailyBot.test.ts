@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { composeWeekly } from "../../scripts/daily-bot";
+import { composeWeekly, postSafeName } from "../../scripts/daily-bot";
 
 // Week 1 (Sep 10-16, 2026) as it stood on Wednesday afternoon.
 const week1 = [
@@ -41,5 +41,20 @@ describe("Coach Bot's weekly winner post", () => {
   it("survives a long-named podium within the post limit", () => {
     const long = week1.map((r) => ({ ...r, name: "TwentyCharacterName1" }));
     expect(composeWeekly(long, 12, 13)!.length).toBeLessThanOrEqual(300);
+  });
+
+  it("never hands the brand account a mention, hashtag or link", () => {
+    const rows = [{ name: "@elonmusk", week_points: 700, days_played: 6, total_spend: 150 }, ...week1.slice(1)];
+    const post = composeWeekly(rows, 1, 2)!;
+    expect(post).toContain("elonmusk takes it");
+    expect(post).not.toContain("@");
+    expect(postSafeName("bit.ly/x")).toBe("bit lyx");
+    expect(postSafeName("J. Smith")).toBe("J. Smith");
+    expect(postSafeName("@#")).toBe("A challenger");
+  });
+
+  it("skips a total no real week of drives could reach", () => {
+    const rows = [{ name: "Forger", week_points: 1500, days_played: 7, total_spend: 0 }, ...week1];
+    expect(composeWeekly(rows, 1, 2)).toContain("RA3 takes it");
   });
 });

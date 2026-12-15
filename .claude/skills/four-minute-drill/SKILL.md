@@ -231,6 +231,15 @@ data-pipeline/ (Python, offline)  →  app/public/data/*.json (committed)
   policy — requires DROP first, and a recreated **insert policy must re-include
   `name_ok(name)`** (added in 005) or it silently regresses. Always add the
   migration file AND update `app/SUPABASE_SETUP.md`.
+- **Integrity rules** (migration 018): daily posts must carry today's ET
+  date (3h look-back), `score <= 200`, `challenge_date` is a checked ISO date,
+  and `streaks` is written ONLY by `record_drive` (security definer; no client
+  insert/update). Raising the max score means changing the policy, the
+  `record_drive` clamp AND `MAX_DRIVE_SCORE` in daily-bot.ts. URL text shown on
+  OG cards/titles (`by`, `v`, `c`) passes `isNameAllowed` in api/og.ts and
+  middleware.ts; names Coach Bot posts go through `postSafeName`.
+- **CI** (`.github/workflows/ci.yml`): lint, build, vitest, Playwright on every
+  push to main and every PR.
 - **Season Score** (migration 011, rebased in 015): per-user sum of each
   day's FIRST daily post inside the season window. Window constants live in
   BOTH the view and `SEASON_START/END` in leaderboardApi.ts -- change together.

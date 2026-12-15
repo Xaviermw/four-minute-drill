@@ -44,7 +44,7 @@ export function getShrunkRates(
   ]);
   keys.delete("byDepth"); // nested object, not a plain rate -- handled separately by getShrunkDepthRates
   for (const key of keys) {
-    (merged as any)[key] = shrinkRate(
+    (merged as unknown as Record<string, number>)[key] = shrinkRate(
       playerRates?.[key] as number | undefined,
       playerN,
       leagueRates?.[key] as number | undefined
@@ -78,7 +78,7 @@ export function getShrunkDepthRates(
     ...(Object.keys(leagueDepthRates ?? {}) as (keyof AggregateRates)[]),
   ]);
   for (const key of keys) {
-    (merged as any)[key] = shrinkRate(
+    (merged as unknown as Record<string, number>)[key] = shrinkRate(
       playerDepthRates?.[key] as number | undefined,
       playerN,
       leagueDepthRates?.[key] as number | undefined

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const DIR = "C:/Users/XAVIER~1/AppData/Local/Temp/claude/c--Users-Xavier-W-Documents-Final-Drive/24a30976-2c96-4a26-b5e2-8f5c589a2b6a/scratchpad";
+// Debug screenshots land beside Playwright's own output (gitignored).
+const DIR = "test-results";
 
 // Layout audit: the coverage targets must be PLAYABLE in every game state,
 // not just the opening snap. Born from a real bug: from the AWAY 13, medium

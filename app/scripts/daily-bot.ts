@@ -50,6 +50,15 @@ import type { DraftedRoster, DraftedRosterData, RosterSlotKey } from "../src/typ
 const ORIGIN = "https://www.fourminutedrill.com";
 const BOT_NAME = "Coach Bot";
 const MIN_RECAP_PLAYERS = 3;
+/** The most one drive can score (TD 100 x clutch 2.0). Board rows are
+ * client-reported, so anything above this is forged and never gets airtime. */
+const MAX_DRIVE_SCORE = 200;
+
+/** A board name as it may appear in a post from the brand account: no
+ * @-mentions, hashtags or anything a platform would turn into a link. */
+export function postSafeName(name: string): string {
+  return name.replace(/[@#/\\:]/g, "").replace(/\.(?=\S)/g, " ").replace(/\s+/g, " ").trim() || "A challenger";
+}
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA = join(__dirname, "..", "public", "data");
@@ -173,7 +182,7 @@ export function composeRecap(rows: BoardRow[], coachScore: number, dateLabel: st
   // inflate the count), and the bot's own row never counts as a player.
   const best = new Map<string, BoardRow>();
   for (const r of rows) {
-    if (r.name === BOT_NAME) continue;
+    if (r.name === BOT_NAME || r.score > MAX_DRIVE_SCORE) continue;
     const prev = best.get(r.name);
     if (!prev || r.score > prev.score) best.set(r.name, r);
   }
@@ -205,7 +214,9 @@ interface WeekRow {
  * there first -- the view's own order). `nextWeek` is null after the final
  * week: the season closes instead of promising another race. */
 export function composeWeekly(rows: WeekRow[], week: number, nextWeek: number | null): string | null {
-  const players = rows.filter((r) => r.name !== BOT_NAME && r.name !== "Anonymous");
+  const players = rows
+    .filter((r) => r.name !== BOT_NAME && r.name !== "Anonymous" && r.week_points <= r.days_played * MAX_DRIVE_SCORE)
+    .map((r) => ({ ...r, name: postSafeName(r.name) }));
   if (players.length < MIN_RECAP_PLAYERS) return null;
   const [winner, ...rest] = players;
   const drills = `${winner.days_played} drill${winner.days_played === 1 ? "" : "s"}`;
